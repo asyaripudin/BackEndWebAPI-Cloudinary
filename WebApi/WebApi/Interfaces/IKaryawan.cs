@@ -11,7 +11,6 @@ namespace WebApi.Interfaces
             Task<Karyawan> CreateKaryawan(Karyawan karyawan);
             Task <Karyawan> UpdateKaryawan(UpdateKaryawanRequest request);
             Task<bool> DeleteKaryawan(string nik);
-            Task<LoginRequest> Login(LoginRequest request, string token);
-            //Task<UploadResult> UploadFile(IFormFile file, string nik);
+            Task<LoginRequest> Login(LoginRequest request, string token);            
     }
 }

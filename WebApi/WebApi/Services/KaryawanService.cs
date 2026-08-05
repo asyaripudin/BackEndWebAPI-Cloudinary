@@ -240,50 +240,7 @@ namespace WebApi.Services
                 _logger.LogError(ex, "Error Login User");
                 throw;
             }
-        }
-        //public async Task<UploadResult> UploadFile(IFormFile file, string nik)
-        //{
-        //    try
-        //    {
-        //        var folder = Path.Combine(
-        //            Directory.GetCurrentDirectory(),
-        //            "wwwroot",
-        //            "uploads");
-
-        //        if (!Directory.Exists(folder))
-        //        {
-        //            Directory.CreateDirectory(folder);
-        //        }
-
-        //        var extension = Path.GetExtension(file.FileName);
-        //        var fileName = $"{nik}{extension}";
-
-        //        var filePath = Path.Combine(folder, fileName);
-        //        _logger.LogInformation(filePath);
-        //        using (var stream = new FileStream(filePath, FileMode.Create))
-        //        {
-        //            await file.CopyToAsync(stream);
-        //        }
-
-        //        return new UploadResult
-        //        {
-        //            Success = true,
-        //            FileName = fileName,
-        //            Url = $"/uploads/{fileName}",
-        //            Message = "Upload berhasil"
-        //        };
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex, "Error UploadFile");
-
-        //        return new UploadResult
-        //        {
-        //            Success = false,
-        //            Message = ex.Message
-        //        };
-        //    }
-        //}
+        }   
 
     }
 }

@@ -217,46 +217,6 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
-        //public async Task<IActionResult> AddKaryawan([FromForm] Karyawan karyawan,IFormFile? photo)
-        //{
-        //    try
-        //    {
-        //        if (photo != null && photo.Length > 0)
-        //        {
-        //            var uploadPath = Path.Combine(
-        //                Directory.GetCurrentDirectory(),
-        //                "wwwroot",
-        //                "uploads");
-
-        //            if (!Directory.Exists(uploadPath))
-        //                Directory.CreateDirectory(uploadPath);
-
-        //            var extension = Path.GetExtension(photo.FileName);
-        //            var fileName = $"{karyawan.Nik}{extension}";
-
-        //            var filePath = Path.Combine(uploadPath, fileName);
-
-        //            using var stream = new FileStream(filePath, FileMode.Create);
-        //            await photo.CopyToAsync(stream);
-
-        //            karyawan.Photo = fileName;
-        //        }
-        //        var token = JwtTokenGenerator.GenerateToken();
-        //        var save = await _karyawanService.CreateKaryawan(karyawan);
-        //        return Ok(save);
-
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(
-        //        ex,
-        //        "Terjadi error saat menambahkan data karyawan");
-        //        return StatusCode(
-        //            500,
-        //            "Internal Server Error");
-        //    }
-        //}
-
         [Authorize]
         [HttpPut("Update")]
         public async Task<IActionResult> Update([FromForm] UpdateKaryawanRequest request, IFormFile? photo)
@@ -381,23 +341,6 @@ namespace WebApi.Controllers
                 message = "Logout berhasil. Silakan hapus token JWT di client."
             });
         }
-        //[HttpPost("Upload")]
-        //public async Task<IActionResult> Upload(IFormFile file, [FromForm] string nik)
-        //{
-        //    _logger.LogInformation("Upload endpoint dipanggil");
-        //    if (file == null || file.Length == 0)
-        //    {
-        //        return BadRequest("File tidak ditemukan.");
-        //    }
-
-        //    var result = await _karyawanService.UploadFile(file, nik);
-
-        //    if (!result.Success)
-        //    {
-        //        return StatusCode(500, result.Message);
-        //    }
-
-        //    return Ok(result);
-        //}
+       
     }
 }
