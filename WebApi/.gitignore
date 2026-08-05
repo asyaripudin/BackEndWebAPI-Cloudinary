@@ -1,0 +1,47 @@
+# Build folders
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider
+.idea/
+
+# VS Code
+.vscode/
+
+# NuGet
+*.nupkg
+packages/
+
+# Publish
+publish/
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Environment files
+.env
+.env.*
+
+# Test Results
+TestResults/
+
+# Generated files
+Generated/
+
+# Coverage
+coverage/
+
+# ASP.NET Scaffolding
+ScaffoldingReadMe.txt
