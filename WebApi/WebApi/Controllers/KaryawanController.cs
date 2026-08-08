@@ -32,7 +32,7 @@ namespace WebApi.Controllers
             return Ok(token);
         }
 
-        //[Authorize]
+        [Authorize]
         [HttpGet("GetKaryawan")]
         public async Task<IActionResult> GetKaryawan()
         {
@@ -294,6 +294,7 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
+        [Authorize]
         [HttpGet("GetKaryawanByNik/{nik}")]
         public async Task<IActionResult> GetKaryawanByNik(string nik)
         {
