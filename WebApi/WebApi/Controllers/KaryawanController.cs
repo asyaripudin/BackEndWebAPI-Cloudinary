@@ -7,8 +7,8 @@ using WebApi.Services;
 
 namespace WebApi.Controllers
 {
-    [Route("api/[controller]")]
     [ApiController]
+    [Route("api/[controller]")]   
     //[AllowAnonymous]
     public class KaryawanController : ControllerBase
     {
@@ -23,7 +23,7 @@ namespace WebApi.Controllers
             _encryption = encryption;
         }
 
-        [ApiExplorerSettings(IgnoreApi = true)]
+        //[ApiExplorerSettings(IgnoreApi = true)]
         [HttpGet("token")]
         public IActionResult GetToken()
         {
@@ -294,7 +294,7 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
-        [Authorize]
+        //[Authorize]
         [HttpGet("GetKaryawanByNik/{nik}")]
         public async Task<IActionResult> GetKaryawanByNik(string nik)
         {

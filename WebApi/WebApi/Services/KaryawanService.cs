@@ -193,7 +193,22 @@ namespace WebApi.Services
 
                 if (data.User != null)
                 {
+                    _logger.LogInformation(
+                        "Sebelum update: User.IsActive = {IsActive}",
+                        data.User.IsActive
+                    );
+
+                    _logger.LogInformation(
+                        "Request IsActive = {IsActive}",
+                        request.IsActive
+                    );
+
                     data.User.IsActive = request.IsActive;
+
+                    _logger.LogInformation(
+                        "Sesudah update: User.IsActive = {IsActive}",
+                        data.User.IsActive
+                    );
                 }
 
                 await _context.SaveChangesAsync();
