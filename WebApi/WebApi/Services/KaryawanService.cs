@@ -224,7 +224,7 @@ namespace WebApi.Services
                 throw;
             }
         }
-        public async Task<LoginRequest> Login(LoginRequest request)
+        public async Task<LoginResponse> Login(LoginRequest request)
         {
             try
             {
@@ -258,10 +258,9 @@ namespace WebApi.Services
                     user.Username,
                     user.Role);
 
-                return new LoginRequest
+                return new LoginResponse
                 {
                     Nik = user.Nik,
-                    Password = null,
                     Role = user.Role,
                     Token = token
                 };

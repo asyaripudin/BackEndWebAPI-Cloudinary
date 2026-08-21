@@ -11,6 +11,6 @@ namespace WebApi.Interfaces
             Task<Karyawan> CreateKaryawan(Karyawan karyawan);
             Task <Karyawan> UpdateKaryawan(UpdateKaryawanRequest request);
             Task<bool> DeleteKaryawan(string nik);
-            Task<LoginRequest> Login(LoginRequest request);            
+            Task<LoginResponse> Login(LoginRequest request);            
     }
 }

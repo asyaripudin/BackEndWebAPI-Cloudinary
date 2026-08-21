@@ -298,7 +298,7 @@ namespace WebApi.Controllers
 
         }
         [AllowAnonymous]
-        [HttpPost("Login/{nik}/{password}")]
+        [HttpPost("Login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             try
