@@ -23,15 +23,6 @@ namespace WebApi.Controllers
             _encryption = encryption;
         }
 
-        //[ApiExplorerSettings(IgnoreApi = true)]
-        [HttpGet("token")]
-        public IActionResult GetToken()
-        {
-            var token = JwtTokenGenerator.GenerateToken();
-
-            return Ok(token);
-        }
-
         [Authorize]
         [HttpGet("GetKaryawan")]
         public async Task<IActionResult> GetKaryawan()
@@ -39,10 +30,9 @@ namespace WebApi.Controllers
             try
             {
                 _logger.LogInformation(
-               "GetKaryawan endpoint dipanggil");
-                var token = JwtTokenGenerator.GenerateToken();
+                    "GetKaryawan endpoint dipanggil");
 
-                var data = await _karyawanService.GetAllKaryawan(token);
+                var data = await _karyawanService.GetAllKaryawan();
 
                 if (data == null || !data.Any())
                 {
@@ -61,8 +51,8 @@ namespace WebApi.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(
-                ex,
-                "Terjadi error saat mengambil data karyawan");
+                    ex,
+                    "Terjadi error saat mengambil data karyawan");
 
                 return StatusCode(
                     500,
@@ -77,7 +67,7 @@ namespace WebApi.Controllers
             {
                 _logger.LogInformation(
                "GetNik endpoint dipanggil");
-                var token = JwtTokenGenerator.GenerateToken();
+                
                 var nik = await _karyawanService.GetNik();
                 if (nik == null)
                 {
@@ -127,6 +117,7 @@ namespace WebApi.Controllers
                 nik = nik
             });
         }
+
         [HttpPost("Add")]
         public async Task<IActionResult> AddKaryawan(
         [FromForm] Karyawan karyawan,IFormFile? photo)
@@ -196,8 +187,6 @@ namespace WebApi.Controllers
 
                     karyawan.Photo = fileName;
                 }
-
-                var token = JwtTokenGenerator.GenerateToken();
                 var save =
                     await _karyawanService
                     .CreateKaryawan(karyawan);
@@ -217,6 +206,7 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
+
         [Authorize]
         [HttpPut("Update")]
         public async Task<IActionResult> Update([FromForm] UpdateKaryawanRequest request, IFormFile? photo)
@@ -267,7 +257,7 @@ namespace WebApi.Controllers
             {
                 _logger.LogInformation(
                 "DeleteKaryawan endpoint dipanggil");
-                var token = JwtTokenGenerator.GenerateToken();
+                
                 var delete = await _karyawanService.DeleteKaryawan(nip);
                 if (!delete)
                 {
@@ -294,7 +284,8 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
-        //[Authorize]
+        
+        [Authorize]
         [HttpGet("GetKaryawanByNik/{nik}")]
         public async Task<IActionResult> GetKaryawanByNik(string nik)
         {
@@ -306,24 +297,14 @@ namespace WebApi.Controllers
             return Ok(result);
 
         }
-
         [AllowAnonymous]
         [HttpPost("Login/{nik}/{password}")]
-        public async Task<IActionResult> Login(string nik, string password)
+        public async Task<IActionResult> Login([FromBody] LoginRequest request)
         {
             try
             {
                 _logger.LogInformation("Proses Login");
-
-                var token = JwtTokenGenerator.GenerateToken();
-
-                var request = new LoginRequest
-                {
-                    Nik = nik,
-                    Password = password
-                };
-
-                var login = await _karyawanService.Login(request, token);
+                var login = await _karyawanService.Login(request);
 
                 return Ok(login);
             }
@@ -333,6 +314,7 @@ namespace WebApi.Controllers
                 return StatusCode(500, "Internal Server Error");
             }
         }
+       
         [Authorize]
         [HttpPost("logout")]
         public IActionResult Logout()

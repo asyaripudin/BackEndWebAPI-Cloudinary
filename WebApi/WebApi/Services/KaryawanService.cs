@@ -1,11 +1,13 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿using Azure.Core;
+using BCrypt.Net;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Controllers;
+using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
 using WebApi.Models.WebApi.Models;
 using static System.Runtime.InteropServices.JavaScript.JSType;
-using BCrypt.Net;
 
 namespace WebApi.Services
 {
@@ -14,6 +16,7 @@ namespace WebApi.Services
         private readonly AppDbContext _context;
         private readonly ILogger<KaryawanService> _logger;
         private readonly EncryptionService _encryption;
+        private readonly JwtTokenGenerator _jwtTokenGenerator;
 
         public KaryawanService(AppDbContext context, ILogger<KaryawanService> logger, EncryptionService encryption)
         {
@@ -69,13 +72,13 @@ namespace WebApi.Services
                 var user = new Users
                 {
                     Nik = karyawan.Nik,
-                    Username = karyawan?.Nama?.Replace(" ", "").ToLower(),      // atau Email, sesuai kebutuhan
+                    Username = karyawan?.Nama?.Replace(" ", "").ToLower(),      
                     Password = BCrypt.Net.BCrypt.HashPassword("12345678"),
                     Role = "Staff",
                     IsActive = true,
                     CreatedOn = DateTime.Now
                 };
-
+              
                 await _context.Users.AddAsync(user);
 
                 await _context.SaveChangesAsync();
@@ -112,17 +115,17 @@ namespace WebApi.Services
             return true;
         }
 
-        public async Task<IEnumerable<Karyawan>> GetAllKaryawan(string token)
+        public async Task<IEnumerable<Karyawan>> GetAllKaryawan()
         {
             
             try
             {
-                return await _context.Karyawan
+                 return await _context.Karyawan
                 .Include(x => x.User)
                 .Where(x => x.User != null && x.User.IsActive)
                 .OrderBy(x => x.Nik)
                 .ToListAsync();
-            }
+                            }
             catch (Exception ex)
             {
                 Console.WriteLine($"An error occurred while fetching karyawan data: {ex.Message}");
@@ -169,7 +172,7 @@ namespace WebApi.Services
                 data.NoTelp = request.NoTelp;
 
                 var user = await _context.Users.FirstOrDefaultAsync(x => x.Nik == request.Nik);
-
+               
                 if (user == null)
                 {
                     _logger.LogError(
@@ -221,11 +224,11 @@ namespace WebApi.Services
                 throw;
             }
         }
-        public async Task<LoginRequest> Login(LoginRequest request, string token)
+        public async Task<LoginRequest> Login(LoginRequest request)
         {
             try
             {
-                // Cari user berdasarkan NIK saja
+                // Cari user berdasarkan NIK
                 var user = await _context.Users
                     .FirstOrDefaultAsync(x => x.Nik == request.Nik);
 
@@ -233,19 +236,32 @@ namespace WebApi.Services
                     throw new Exception("NIK tidak ditemukan.");
 
                 // Verifikasi password
-                if (!BCrypt.Net.BCrypt.Verify(request.Password, user.Password))
+                if (!BCrypt.Net.BCrypt.Verify(
+                        request.Password,
+                        user.Password))
+                {
                     throw new Exception("Password salah.");
+                }
+
+                // Cek user aktif
+                if (!user.IsActive)
+                    throw new Exception("User tidak aktif.");
 
                 // Update LastLogin
                 user.LastLogin = DateTime.Now;
 
                 await _context.SaveChangesAsync();
 
-                // Jika berhasil
+                // Generate JWT berdasarkan user yang berhasil login
+                var token = _jwtTokenGenerator.GenerateToken(
+                    user.Nik,
+                    user.Username,
+                    user.Role);
+
                 return new LoginRequest
                 {
                     Nik = user.Nik,
-                    Password = null,   // Jangan mengembalikan password ke client
+                    Password = null,
                     Role = user.Role,
                     Token = token
                 };
@@ -255,7 +271,7 @@ namespace WebApi.Services
                 _logger.LogError(ex, "Error Login User");
                 throw;
             }
-        }   
-
+        }
+      
     }
 }
