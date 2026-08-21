@@ -18,11 +18,12 @@ namespace WebApi.Services
         private readonly EncryptionService _encryption;
         private readonly JwtTokenGenerator _jwtTokenGenerator;
 
-        public KaryawanService(AppDbContext context, ILogger<KaryawanService> logger, EncryptionService encryption)
+        public KaryawanService(AppDbContext context, ILogger<KaryawanService> logger, EncryptionService encryption, JwtTokenGenerator jwtTokenGenerator)
         {
             _context = context;
             _logger = logger;
             _encryption = encryption;
+            _jwtTokenGenerator = jwtTokenGenerator;
         }
 
         public async Task<string> GetNik()

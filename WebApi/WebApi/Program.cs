@@ -8,6 +8,7 @@ using WebApi.Interfaces;
 using WebApi.Models;
 using WebApi.Services;
 
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -114,7 +115,7 @@ builder.Services.AddCors(options =>
                   .AllowAnyMethod();
         });
 });
-
+builder.Services.AddScoped<JwtTokenGenerator>();
 var app = builder.Build();
 //var token = JwtTokenGenerator.GenerateToken();
 
