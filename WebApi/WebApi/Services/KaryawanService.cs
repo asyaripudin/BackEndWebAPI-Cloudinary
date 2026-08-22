@@ -115,26 +115,38 @@ namespace WebApi.Services
 
             return true;
         }
-
-        public async Task<IEnumerable<Karyawan>> GetAllKaryawan()
+        public async Task<IEnumerable<Karyawan>> GetAllKaryawan(string? role)
         {
-            
             try
             {
-                 return await _context.Karyawan
-                .Include(x => x.User)
-                .Where(x => x.User != null && x.User.IsActive)
-                .OrderBy(x => x.Nik)
-                .ToListAsync();
-                            }
+                var query = _context.Karyawan
+                    .Include(x => x.User)
+                    .AsQueryable();
+
+                // STAFF hanya melihat user aktif
+                if (role == "Staff")
+                {
+                    query = query.Where(
+                        x => x.User != null &&
+                             x.User.IsActive);
+                }
+
+                // ADMIN melihat semua
+                // termasuk IsActive = false
+
+                return await query
+                    .OrderBy(x => x.Nik)
+                    .ToListAsync();
+            }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error occurred while fetching karyawan data: {ex.Message}");
+                _logger.LogError(
+                    ex,
+                    "Error GetAllKaryawan");
 
-                return new List<Karyawan>();
+                throw;
             }
         }
-
         public async Task<Karyawan?> GetKaryawanByNik(string nik)
         {
             try

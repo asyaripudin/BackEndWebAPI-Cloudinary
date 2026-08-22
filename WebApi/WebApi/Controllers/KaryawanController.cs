@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
@@ -29,10 +30,12 @@ namespace WebApi.Controllers
         {
             try
             {
-                _logger.LogInformation(
-                    "GetKaryawan endpoint dipanggil");
+                var role = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                var data = await _karyawanService.GetAllKaryawan();
+                _logger.LogInformation("GetKaryawan dipanggil oleh Role: {Role}",role);
+
+               
+                var data = await _karyawanService.GetAllKaryawan(role);
 
                 if (data == null || !data.Any())
                 {
@@ -250,15 +253,15 @@ namespace WebApi.Controllers
         }
 
         [Authorize(Roles = "Admin")]
-        [HttpPut("Delete/{nip}")]
-        public async Task<IActionResult> Delete(string nip)
+        [HttpPut("Delete/{nik}")]
+        public async Task<IActionResult> Delete(string nik)
         {
             try
             {
                 _logger.LogInformation(
                 "DeleteKaryawan endpoint dipanggil");
                 
-                var delete = await _karyawanService.DeleteKaryawan(nip);
+                var delete = await _karyawanService.DeleteKaryawan(nik);
                 if (!delete)
                 {
                     _logger.LogWarning(
