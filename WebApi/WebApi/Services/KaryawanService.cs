@@ -30,10 +30,10 @@ namespace WebApi.Services
         {
             try
             {
-                 var nik = _context.Karyawan
-                .OrderByDescending(x => x.Nik)
-                .Select(x => x.Nik)
-                .FirstOrDefault();
+                var nik = _context.Karyawan
+               .OrderByDescending(x => x.Nik)
+               .Select(x => x.Nik)
+               .FirstOrDefault();
 
                 string tahun = DateTime.Now.Year.ToString();
                 string nikBaru;
@@ -62,8 +62,15 @@ namespace WebApi.Services
                 throw;
             }
         }
+
         public async Task<Karyawan> CreateKaryawan(Karyawan karyawan)
         {
+            if (string.IsNullOrWhiteSpace(karyawan.Nama))
+            {
+                throw new ArgumentException(
+                    "Nama karyawan wajib diisi.");
+            }
+
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
@@ -73,13 +80,13 @@ namespace WebApi.Services
                 var user = new Users
                 {
                     Nik = karyawan.Nik,
-                    Username = karyawan?.Nama?.Replace(" ", "").ToLower(),      
+                    Username = karyawan.Nama.Replace(" ", "").ToLowerInvariant(),
                     Password = BCrypt.Net.BCrypt.HashPassword("12345678"),
                     Role = "Staff",
                     IsActive = true,
                     CreatedOn = DateTime.Now
                 };
-              
+
                 await _context.Users.AddAsync(user);
 
                 await _context.SaveChangesAsync();
@@ -115,13 +122,13 @@ namespace WebApi.Services
 
             return true;
         }
-        public async Task<IEnumerable<Karyawan>> GetAllKaryawan(string? role)
+        public async Task<IEnumerable<Karyawan>> GetKaryawan(string? role)
         {
             try
             {
                 var query = _context.Karyawan
                     .Include(x => x.User)
-                    .AsQueryable();
+                    .AsQueryable();//linq
 
                 // STAFF hanya melihat user aktif
                 if (role == "Staff")
@@ -154,7 +161,7 @@ namespace WebApi.Services
                 var data = await _context.Karyawan
                 .Include(x => x.User)
                 .FirstOrDefaultAsync(x => x.Nik == nik);
-           
+
                 return data;
             }
             catch (Exception ex)
@@ -169,12 +176,13 @@ namespace WebApi.Services
             try
             {
                 var data = await _context.Karyawan
-                           .Include(x => x.User)
-                           .FirstOrDefaultAsync(x => x.Nik == request.Nik);
+                    .Include(x => x.User)
+                    .FirstOrDefaultAsync(x => x.Nik == request.Nik);
 
                 if (data == null)
                     throw new Exception("Data karyawan tidak ditemukan");
 
+                // Update data karyawan
                 data.Nama = request.Nama;
                 data.JenisKelamin = request.JenisKelamin;
                 data.TempatLahir = request.TempatLahir;
@@ -184,48 +192,28 @@ namespace WebApi.Services
                 data.Email = request.Email;
                 data.NoTelp = request.NoTelp;
 
-                var user = await _context.Users.FirstOrDefaultAsync(x => x.Nik == request.Nik);
-               
-                if (user == null)
-                {
-                    _logger.LogError(
-                        "Data user tidak ditemukan. NIK: {Nik}",
-                        request.Nik);
-
-                    throw new Exception("Data user tidak ditemukan");
-                }
-
-                if (!string.IsNullOrWhiteSpace(request.Password))
-                {
-                    
-                    user.Password = BCrypt.Net.BCrypt.HashPassword(request.Password);
-                }
-
-                // Update photo jika ada foto baru
-                if (!string.IsNullOrEmpty(request.Photo))
+                // Update foto jika ada foto baru
+                if (!string.IsNullOrWhiteSpace(request.Photo))
                 {
                     data.Photo = request.Photo;
                 }
 
-                if (data.User != null)
+                // Update data user
+                var user = data.User;
+
+                if (user == null)
+                    throw new Exception("Data user tidak ditemukan");
+
+                // Password hanya berubah jika diisi
+                if (!string.IsNullOrWhiteSpace(request.Password))
                 {
-                    _logger.LogInformation(
-                        "Sebelum update: User.IsActive = {IsActive}",
-                        data.User.IsActive
-                    );
-
-                    _logger.LogInformation(
-                        "Request IsActive = {IsActive}",
-                        request.IsActive
-                    );
-
-                    data.User.IsActive = request.IsActive;
-
-                    _logger.LogInformation(
-                        "Sesudah update: User.IsActive = {IsActive}",
-                        data.User.IsActive
+                    user.Password = BCrypt.Net.BCrypt.HashPassword(
+                        request.Password
                     );
                 }
+
+                // Update status aktif
+                user.IsActive = request.IsActive;
 
                 await _context.SaveChangesAsync();
 
@@ -274,6 +262,7 @@ namespace WebApi.Services
                 return new LoginResponse
                 {
                     Nik = user.Nik,
+                    Username = user.Username,
                     Role = user.Role,
                     Token = token
                 };
@@ -284,6 +273,6 @@ namespace WebApi.Services
                 throw;
             }
         }
-      
+
     }
 }

@@ -7,9 +7,19 @@ using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
 using WebApi.Services;
-
+using CloudinaryDotNet;
 
 var builder = WebApplication.CreateBuilder(args);
+// Cloudinary Configuration
+var account = new Account(
+    "evyw0wkc",
+    builder.Configuration["Cloudinary:965395877652872"],
+    builder.Configuration["Cloudinary:TaI_LdtCXLWeHFM46RG4_zI790E"]
+);
+
+var cloudinary = new Cloudinary(account);
+
+builder.Services.AddSingleton(cloudinary);
 
 // Add services to the container.
 
@@ -20,6 +30,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddControllers();
 builder.Services.AddScoped<IKaryawan, KaryawanService>();
+builder.Services.AddScoped<IUser, UserService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<EncryptionService>();
 builder.Services.AddSwaggerGen(options =>
@@ -66,10 +77,13 @@ builder.Services.AddSwaggerGen(options =>
             }
         });
 });
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var key = Encoding.UTF8.GetBytes(
-    jwtSettings["Key"]!);
+    jwtSettings["Key"]!
+);
+
 builder.Services
     .AddAuthentication(options =>
     {
@@ -81,28 +95,36 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
-     options.RequireHttpsMetadata = false;
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidIssuer = "WebApi",
 
-     options.SaveToken = true;
+                ValidateAudience = true,
+                ValidAudience = "WebApiUser",
 
-     options.TokenValidationParameters =
-         new TokenValidationParameters
-         {
-             ValidateIssuer = true,
+                ValidateLifetime = true,
 
-             ValidateAudience = true,
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(key),
 
-             ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero
+            };
 
-             ValidateIssuerSigningKey = true,
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                context.Token =
+                    context.Request.Cookies["access_token"];
 
-             ValidIssuer = jwtSettings["Issuer"],
-
-             ValidAudience = jwtSettings["Audience"],
-             IssuerSigningKey =
-                    new SymmetricSecurityKey(key)
-         };
+                return Task.CompletedTask;
+            }
+        };
     });
+
 builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
@@ -112,27 +134,29 @@ builder.Services.AddCors(options =>
         {
             policy.WithOrigins("http://localhost:4200")
                   .AllowAnyHeader()
-                  .AllowAnyMethod();
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         });
 });
 builder.Services.AddScoped<JwtTokenGenerator>();
 var app = builder.Build();
-//var token = JwtTokenGenerator.GenerateToken();
-
-//Console.WriteLine(token);
-
-app.UseCors("AllowAngular");
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
 
 app.UseHttpsRedirection();
+
+app.UseRouting();
+
+app.UseCors("AllowAngular");
+
 app.UseAuthentication();
+
 app.UseAuthorization();
+
+app.UseSwagger();
+
+app.UseSwaggerUI();
+
 app.UseStaticFiles();
+
 app.MapControllers();
 
 app.Run();

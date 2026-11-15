@@ -14,6 +14,7 @@ namespace WebApi.Models
         public string? Email { get; set; }
         public string? NoTelp { get; set; }
         public string? Photo { get; set; }
+        public string? PhotoPublicId { get; set; }
 
         // Navigation Property
         public Users? User { get; set; }

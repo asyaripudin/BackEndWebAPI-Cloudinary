@@ -5,23 +5,26 @@ using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
 using WebApi.Services;
+using CloudinaryDotNet;
+using CloudinaryDotNet.Actions;
 
 namespace WebApi.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]   
-    //[AllowAnonymous]
+    [Route("api/[controller]")]
     public class KaryawanController : ControllerBase
     {
         private readonly IKaryawan _karyawanService;
         private readonly ILogger<KaryawanController> _logger;
         private readonly EncryptionService _encryption;
+        private readonly Cloudinary _cloudinary;
 
-        public KaryawanController(IKaryawan karyawanService, ILogger<KaryawanController> logger, EncryptionService encryption)
+        public KaryawanController(IKaryawan karyawanService, Cloudinary cloudinary, ILogger<KaryawanController> logger, EncryptionService encryption)
         {
             _karyawanService = karyawanService;
             _logger = logger;
             _encryption = encryption;
+            _cloudinary = cloudinary;
         }
 
         [Authorize]
@@ -32,10 +35,10 @@ namespace WebApi.Controllers
             {
                 var role = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                _logger.LogInformation("GetKaryawan dipanggil oleh Role: {Role}",role);
+                _logger.LogInformation("GetKaryawan dipanggil oleh Role: {Role}", role);
 
-               
-                var data = await _karyawanService.GetAllKaryawan(role);
+
+                var data = await _karyawanService.GetKaryawan(role ?? "");
 
                 if (data == null || !data.Any())
                 {
@@ -70,7 +73,7 @@ namespace WebApi.Controllers
             {
                 _logger.LogInformation(
                "GetNik endpoint dipanggil");
-                
+
                 var nik = await _karyawanService.GetNik();
                 if (nik == null)
                 {
@@ -122,35 +125,29 @@ namespace WebApi.Controllers
         }
 
         [HttpPost("Add")]
-        public async Task<IActionResult> AddKaryawan(
-        [FromForm] Karyawan karyawan,IFormFile? photo)
+        public async Task<IActionResult> AddKaryawan([FromForm] Karyawan karyawan, IFormFile? photo)
         {
             try
             {
                 if (photo != null && photo.Length > 0)
                 {
-
+                    // Validasi ukuran foto maksimal 1 MB
                     if (photo.Length > 1024 * 1024)
                     {
                         return BadRequest(
                             "Ukuran foto maksimal 1 MB.");
                     }
 
-
+                    // Validasi ekstensi foto
                     var allowedExtensions = new[]
                     {
                         ".jpg",
                         ".jpeg",
-                        ".png",
-                        ".gif",
-                        "tif"
+                        ".png"
                     };
 
-
-                    var extension =
-                        Path.GetExtension(photo.FileName)
-                        .ToLower();
-
+                    var extension = Path.GetExtension(
+                        photo.FileName).ToLowerInvariant();
 
                     if (!allowedExtensions.Contains(extension))
                     {
@@ -158,55 +155,70 @@ namespace WebApi.Controllers
                             "Format foto tidak valid.");
                     }
 
+                    // Upload foto ke Cloudinary
+                    using var stream = photo.OpenReadStream();
 
-                    var uploadPath = Path.Combine(
-                        Directory.GetCurrentDirectory(),
-                        "wwwroot",
-                        "uploads");
-
-
-                    if (!Directory.Exists(uploadPath))
+                    var uploadParams = new ImageUploadParams
                     {
-                        Directory.CreateDirectory(uploadPath);
+                        File = new FileDescription(
+                            photo.FileName,
+                            stream
+                        ),
+
+                        // Folder penyimpanan di Cloudinary
+                        Folder = "karyawan",
+
+                        // Nama file menggunakan NIK
+                        PublicId = karyawan.Nik,
+
+                        // Mengizinkan overwrite jika file sudah ada
+                        Overwrite = true,
+
+                        // Optimasi kualitas dan format gambar
+                        Transformation = new Transformation()
+                            .Quality("auto")
+                            .FetchFormat("auto")
+                    };
+
+                    var uploadResult = await _cloudinary.UploadAsync(
+                        uploadParams
+                    );
+
+                    // Periksa hasil upload
+                    if (uploadResult.Error != null)
+                    {
+                        _logger.LogError(
+                            "Cloudinary Error: {Error}",
+                            uploadResult.Error.Message
+                        );
+
+                        return StatusCode(
+                            502,
+                            "Gagal mengupload foto ke Cloudinary."
+                        );
                     }
 
-
-                    var fileName =
-                        $"{karyawan.Nik}{extension}";
-
-
-                    var filePath =
-                        Path.Combine(uploadPath, fileName);
-
-
-                    using var stream =
-                        new FileStream(
-                            filePath,
-                            FileMode.Create);
-
-
-                    await photo.CopyToAsync(stream);
-
-
-                    karyawan.Photo = fileName;
+                    // Simpan URL foto ke database
+                    karyawan.Photo = uploadResult.SecureUrl.ToString();
                 }
-                var save =
-                    await _karyawanService
+
+                // Simpan data karyawan
+                var save = await _karyawanService
                     .CreateKaryawan(karyawan);
 
-
                 return Ok(save);
-
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
-                    "Terjadi error saat menambahkan data karyawan");
+                    "Terjadi error saat menambahkan data karyawan"
+                );
 
                 return StatusCode(
                     500,
-                    "Internal Server Error");
+                    "Internal Server Error"
+                );
             }
         }
 
@@ -216,39 +228,142 @@ namespace WebApi.Controllers
         {
             try
             {
-                if (photo != null)
+                if (string.IsNullOrWhiteSpace(request.Nik))
                 {
-                    var fileName = request.Nik + Path.GetExtension(photo.FileName);
+                    return BadRequest("NIK wajib diisi.");
+                }
+                // 1. Ambil data karyawan lama
+                var existingKaryawan =
+                    await _karyawanService.GetKaryawanByNik(request.Nik);
 
-                    var path = Path.Combine(
-                        Directory.GetCurrentDirectory(),
-                        "wwwroot/uploads",
-                        fileName
-                    );
+                if (existingKaryawan == null)
+                {
+                    return NotFound("Data karyawan tidak ditemukan.");
+                }
 
-                    using (var stream = new FileStream(path, FileMode.Create))
+                // Simpan URL dan Public ID foto lama
+                var oldPhotoPublicId = existingKaryawan.PhotoPublicId;
+
+                // 2. Jika ada foto baru
+                if (photo != null && photo.Length > 0)
+                {
+                    // Validasi ukuran maksimal 1 MB
+                    if (photo.Length > 1024 * 1024)
                     {
-                        await photo.CopyToAsync(stream);
+                        return BadRequest(
+                            "Ukuran foto maksimal 1 MB.");
                     }
 
-                    request.Photo = fileName;
+                    // Validasi ekstensi
+                    var allowedExtensions = new[]
+                    {
+                        ".jpg",
+                        ".jpeg",
+                        ".png"
+                    };
 
+                    var extension = Path.GetExtension(
+                        photo.FileName).ToLowerInvariant();
+
+                    if (!allowedExtensions.Contains(extension))
+                    {
+                        return BadRequest(
+                            "Format foto tidak valid.");
+                    }
+
+                    // 3. Upload foto baru ke Cloudinary
+                    using var stream = photo.OpenReadStream();
+
+                    var uploadParams = new ImageUploadParams
+                    {
+                        File = new FileDescription(
+                            photo.FileName,
+                            stream
+                        ),
+
+                        Folder = "karyawan",
+
+                        // Gunakan ID unik agar foto lama
+                        // tidak tertimpa sebelum database berhasil diupdate
+                        PublicId = $"{request.Nik}_{Guid.NewGuid():N}",
+
+                        Overwrite = false,
+
+                        Transformation = new Transformation()
+                            .Quality("auto")
+                            .FetchFormat("auto")
+                    };
+
+                    var uploadResult = await _cloudinary.UploadAsync(
+                        uploadParams
+                    );
+
+                    // 4. Periksa hasil upload
+                    if (uploadResult.Error != null)
+                    {
+                        _logger.LogError(
+                            "Cloudinary upload error: {Error}",
+                            uploadResult.Error.Message
+                        );
+
+                        return StatusCode(
+                            502,
+                            "Gagal mengupload foto baru."
+                        );
+                    }
+
+                    // Simpan URL dan Public ID foto baru
+                    request.Photo = uploadResult.SecureUrl.ToString();
+
+                    request.PhotoPublicId = uploadResult.PublicId;
                 }
-                _logger.LogInformation("Update Nik: {Nik}, Photo: {Photo}",
-                
-                request.Nik,request.Photo);
+
+                // 5. Update data karyawan ke database
+                _logger.LogInformation(
+                    "Update Nik: {Nik}, Photo: {Photo}, PhotoPublicId: {PhotoPublicId}",
+                    request.Nik,
+                    request.Photo,
+                    request.PhotoPublicId
+                );
 
                 var update = await _karyawanService.UpdateKaryawan(request);
+
+                // 6. Setelah database berhasil diupdate,
+                // hapus foto lama dari Cloudinary
+                if (photo != null &&
+                    photo.Length > 0 &&
+                    !string.IsNullOrEmpty(oldPhotoPublicId))
+                {
+                    var deletionParams = new DeletionParams(
+                        oldPhotoPublicId
+                    );
+
+                    var deletionResult = await _cloudinary.DestroyAsync(
+                        deletionParams
+                    );
+
+                    if (deletionResult.Result != "ok")
+                    {
+                        _logger.LogWarning(
+                            "Foto lama gagal dihapus dari Cloudinary. PublicId: {PublicId}",
+                            oldPhotoPublicId
+                        );
+                    }
+                }
+
                 return Ok(update);
             }
             catch (Exception ex)
             {
                 _logger.LogError(
-               ex,
-               "Terjadi error saat edit data karyawan");
+                    ex,
+                    "Terjadi error saat edit data karyawan"
+                );
+
                 return StatusCode(
                     500,
-                    "Internal Server Error");
+                    "Internal Server Error"
+                );
             }
         }
 
@@ -260,7 +375,7 @@ namespace WebApi.Controllers
             {
                 _logger.LogInformation(
                 "DeleteKaryawan endpoint dipanggil");
-                
+
                 var delete = await _karyawanService.DeleteKaryawan(nik);
                 if (!delete)
                 {
@@ -287,7 +402,7 @@ namespace WebApi.Controllers
                     "Internal Server Error");
             }
         }
-        
+
         [Authorize]
         [HttpGet("GetKaryawanByNik/{nik}")]
         public async Task<IActionResult> GetKaryawanByNik(string nik)
@@ -307,13 +422,39 @@ namespace WebApi.Controllers
             try
             {
                 _logger.LogInformation("Proses Login");
+
                 var login = await _karyawanService.Login(request);
 
-                return Ok(login);
+                if (string.IsNullOrWhiteSpace(login.Token))
+                {
+                    return Unauthorized(new
+                    {
+                        message = "Token JWT gagal dibuat."
+                    });
+                }
+
+                Response.Cookies.Append("access_token", login.Token,
+                    new CookieOptions
+                    {
+                        HttpOnly = true,
+                        Secure = true,
+                        SameSite = SameSiteMode.None,
+                        Expires = DateTimeOffset.UtcNow.AddHours(1),
+                        Path = "/"
+                    });
+
+                // Token tidak dikirimkan melalui JSON
+                return Ok(new
+                {
+                    login.Nik,
+                    login.Username,
+                    login.Role
+                });
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Terjadi error saat login user");
+
                 return StatusCode(500, "Internal Server Error");
             }
         }
@@ -322,11 +463,28 @@ namespace WebApi.Controllers
         [HttpPost("logout")]
         public IActionResult Logout()
         {
+            Response.Cookies.Delete("access_token", new CookieOptions
+            {
+                Path = "/",
+                Secure = true,
+                SameSite = SameSiteMode.None
+            });
             return Ok(new
             {
-                message = "Logout berhasil. Silakan hapus token JWT di client."
+                message = "Logout berhasil."
             });
         }
-       
+        [Authorize]
+        [HttpGet("Me")]
+        public IActionResult Me()
+        {
+            return Ok(new
+            {
+                Nik = User.FindFirst("Nik")?.Value,
+                Username = User.FindFirst(ClaimTypes.Name)?.Value,
+                Role = User.FindFirst(ClaimTypes.Role)?.Value
+            });
+        }
+
     }
 }

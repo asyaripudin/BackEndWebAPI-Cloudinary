@@ -45,3 +45,9 @@ coverage/
 
 # ASP.NET Scaffolding
 ScaffoldingReadMe.txt
+
+# Publish profiles
+**/Properties/PublishProfiles/
+
+# Development settings
+appsettings.Development.json
