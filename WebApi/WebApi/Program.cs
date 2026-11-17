@@ -16,13 +16,8 @@ var account = new Account(
     builder.Configuration["Cloudinary:965395877652872"],
     builder.Configuration["Cloudinary:TaI_LdtCXLWeHFM46RG4_zI790E"]
 );
-
 var cloudinary = new Cloudinary(account);
-
 builder.Services.AddSingleton(cloudinary);
-
-// Add services to the container.
-
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -132,7 +127,10 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAngular",
         policy =>
         {
-            policy.WithOrigins("http://localhost:4200")
+            policy.WithOrigins(
+                "http://localhost:4200",
+                "https://frontend-angular-41a.pages.dev"
+                )
                   .AllowAnyHeader()
                   .AllowAnyMethod()
                   .AllowCredentials();
@@ -154,8 +152,6 @@ app.UseAuthorization();
 app.UseSwagger();
 
 app.UseSwaggerUI();
-
-app.UseStaticFiles();
 
 app.MapControllers();
 

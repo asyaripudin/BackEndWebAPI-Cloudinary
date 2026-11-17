@@ -192,10 +192,11 @@ namespace WebApi.Controllers
                             uploadResult.Error.Message
                         );
 
-                        return StatusCode(
-                            502,
-                            "Gagal mengupload foto ke Cloudinary."
-                        );
+                        return StatusCode(502, new
+                        {
+                            message = "Gagal mengupload foto ke Cloudinary.",
+                            detail = uploadResult.Error.Message
+                        });
                     }
 
                     // Simpan URL foto ke database
@@ -448,7 +449,8 @@ namespace WebApi.Controllers
                 {
                     login.Nik,
                     login.Username,
-                    login.Role
+                    login.Role,
+                    login.Token
                 });
             }
             catch (Exception ex)
