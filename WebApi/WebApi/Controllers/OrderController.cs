@@ -33,31 +33,21 @@ namespace WebApi.Controllers
             try
             {
                 _logger.LogInformation("Panggil GetOrder");
+
                 var data = await _order.GetOrder();
 
                 if (data == null || !data.Any())
                 {
-                    _logger.LogWarning(
-                        "Data order kosong");
-
-                    return NotFound(
-                        "Data order tidak ditemukan");
+                    return NotFound("Data order tidak ditemukan");
                 }
-
-                _logger.LogInformation(
-                    "Berhasil mengambil data order");
 
                 return Ok(data);
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Terjadi error saat mengambil data order");
+                _logger.LogError(ex, "Terjadi error saat mengambil data order");
 
-                return StatusCode(
-                    500,
-                    "Internal Server Error");
+                return StatusCode(500, "Internal Server Error");
             }
         }
 
@@ -126,14 +116,14 @@ namespace WebApi.Controllers
             try
             {
                 _logger.LogInformation("Panggil CreateOrder");
-                var save = await _order
-                    .CreateOrder(order);
+
+                var save = await _order.CreateOrder(order);
+
                 return CreatedAtAction(
                     nameof(GetOrderId),
                     new { id = save.OrderId },
                     save
                 );
-
             }
             catch (Exception ex)
             {
@@ -141,9 +131,10 @@ namespace WebApi.Controllers
                     ex,
                     "Terjadi error saat simpan data order");
 
-                return StatusCode(
-                    500,
-                    "Internal Server Error");
+                return StatusCode(500, new
+                {
+                    message = "Gagal menyimpan Order."
+                });
             }
         }
 

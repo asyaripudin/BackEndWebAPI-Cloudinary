@@ -1,4 +1,5 @@
 ﻿using CloudinaryDotNet.Actions;
+using System.Text.Json.Serialization;
 using System.ComponentModel.DataAnnotations;
 namespace WebApi.Models
 {
@@ -24,6 +25,7 @@ namespace WebApi.Models
 
         public bool IsActive { get; set; } = true;
 
+        [JsonIgnore]
         public ICollection<Order> Orders { get; set; }
             = new List<Order>();
     }

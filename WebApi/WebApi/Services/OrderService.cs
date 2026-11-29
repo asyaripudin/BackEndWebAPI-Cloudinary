@@ -18,24 +18,53 @@ namespace WebApi.Services
             _context = context;
             _logger = logger;
         }
-        public async Task<Order> CreateOrder(Order order)
+
+        public async Task<OrderResponse> CreateOrder(Order order)
         {
             try
             {
                 if (order == null)
                     throw new ArgumentNullException(nameof(order));
 
-                // Validasi InvoiceNumber
                 if (string.IsNullOrWhiteSpace(order.InvoiceNumber))
                     throw new Exception("Invoice Number wajib diisi.");
 
-                // Simpan Order beserta OrderDetails
+                _logger.LogInformation(
+                    "Mulai menyimpan Order: {InvoiceNumber}",
+                    order.InvoiceNumber);
+
                 await _context.Orders.AddAsync(order);
 
-                // Simpan ke database
                 await _context.SaveChangesAsync();
 
-                return order;
+                _logger.LogInformation(
+                    "Order berhasil disimpan. OrderId: {OrderId}",
+                    order.OrderId);
+
+                // Mapping Entity ke DTO
+                var response = new OrderResponse
+                {
+                    OrderId = order.OrderId,
+                    InvoiceNumber = order.InvoiceNumber,
+                    CustomerId = order.CustomerId,
+                    TransactionDate = order.TransactionDate,
+                    TotalAmount = order.TotalAmount,                  
+                    GrandTotal = order.GrandTotal,
+                    PaymentMethod = order.PaymentMethod,
+                    OrderStatus = order.OrderStatus,
+                    PaymentStatus = order.PaymentStatus                   
+                };
+
+                return response;
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Database error: {Message}",
+                    ex.InnerException?.Message);
+
+                throw;
             }
             catch (Exception ex)
             {
@@ -43,23 +72,48 @@ namespace WebApi.Services
                 throw;
             }
         }
-        public async Task<IEnumerable<Order>> GetOrder()
+        public async Task<IEnumerable<OrderResponse>> GetOrder()
         {
             try
             {
                 var orders = await _context.Orders
-                .Where(o => o.IsActive)
-                .Include(o => o.Customer)
-                .Include(o => o.OrderDetails)
-                .ToListAsync();
+                    .Where(o => o.IsActive)
+                    .Select(o => new OrderResponse
+                    {
+                        OrderId = o.OrderId,
+                        InvoiceNumber = o.InvoiceNumber,
+                        CustomerId = o.CustomerId,
+                        TransactionDate = o.TransactionDate,
+
+                        TotalAmount = o.TotalAmount,
+                        Discount = o.Discount,
+                        DiscountAmount = o.DiscountAmount,
+                        VatRate = o.VATRate,
+                        VatAmount = o.VATAmount,
+                        GrandTotal = o.GrandTotal,
+
+                        PaymentMethod = o.PaymentMethod,
+                        OrderStatus = o.OrderStatus,
+                        PaymentStatus = o.PaymentStatus,
+                        IsActive = o.IsActive,
+
+                        OrderDetails = o.OrderDetails
+                            .Select(d => new OrderDetailResponse
+                            {
+                                OrderDetailId = d.OrderDetailId,
+                                ProductId = d.ProductId,
+                                UnitPrice = d.UnitPrice,
+                                Qty = d.Quantity,
+                                TotalPrice = d.SubTotal
+                            }).ToList()
+                    })
+                    .ToListAsync();
+
                 return orders;
             }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "Error GetOrder");
-
+                _logger.LogError(ex, "Error GetOrder");
                 throw;
             }
         }
