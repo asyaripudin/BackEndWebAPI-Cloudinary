@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using WebApi.Controllers;
+using WebApi.DTO;
 using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;

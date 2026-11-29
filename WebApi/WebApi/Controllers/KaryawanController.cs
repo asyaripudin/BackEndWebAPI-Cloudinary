@@ -1,12 +1,17 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Azure.Core;
+using CloudinaryDotNet;
+using CloudinaryDotNet.Actions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System;
 using System.Security.Claims;
+using WebApi.DTO;
 using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
+using WebApi.Models.WebApi.Models;
 using WebApi.Services;
-using CloudinaryDotNet;
-using CloudinaryDotNet.Actions;
 
 namespace WebApi.Controllers
 {
@@ -165,8 +170,8 @@ namespace WebApi.Controllers
                             stream
                         ),
 
-                        // Folder penyimpanan di Cloudinary
-                        Folder = "karyawan",
+                        // Folder khusus ASP.NET Core
+                        Folder = "karyawan-aspnet",
 
                         // Nama file menggunakan NIK
                         PublicId = karyawan.Nik,
@@ -180,6 +185,12 @@ namespace WebApi.Controllers
                             .FetchFormat("auto")
                     };
 
+                    _logger.LogInformation(
+                        "Upload foto karyawan: NIK={Nik}, FileName={FileName}, Size={Size}",
+                        karyawan.Nik,
+                        photo.FileName,
+                        photo.Length
+                    );
                     var uploadResult = await _cloudinary.UploadAsync(
                         uploadParams
                     );
@@ -188,13 +199,13 @@ namespace WebApi.Controllers
                     if (uploadResult.Error != null)
                     {
                         _logger.LogError(
-                            "Cloudinary Error: {Error}",
-                            uploadResult.Error.Message
-                        );
+                             "Cloudinary upload error: {Error}",
+                             uploadResult.Error.Message
+                         );
 
                         return StatusCode(502, new
                         {
-                            message = "Gagal mengupload foto ke Cloudinary.",
+                            message = "Gagal mengupload foto baru.",
                             detail = uploadResult.Error.Message
                         });
                     }
@@ -225,7 +236,7 @@ namespace WebApi.Controllers
 
         [Authorize]
         [HttpPut("Update")]
-        public async Task<IActionResult> Update([FromForm] UpdateKaryawanRequest request, IFormFile? photo)
+        public async Task<IActionResult> Update([FromForm] UpdateKaryawanRequest request)
         {
             try
             {
@@ -241,7 +252,13 @@ namespace WebApi.Controllers
                 {
                     return NotFound("Data karyawan tidak ditemukan.");
                 }
-
+                var photo = request.PhotoFile;
+                _logger.LogInformation(
+                    "Update Karyawan - NIK: {Nik}, Photo: {PhotoName}, PhotoLength: {PhotoLength}",
+                    request.Nik,
+                    photo?.FileName ?? "NULL",
+                    photo?.Length ?? 0
+                );
                 // Simpan URL dan Public ID foto lama
                 var oldPhotoPublicId = existingKaryawan.PhotoPublicId;
 
@@ -302,15 +319,19 @@ namespace WebApi.Controllers
                     // 4. Periksa hasil upload
                     if (uploadResult.Error != null)
                     {
+                        var errorMessage = uploadResult.Error.Message;
+
                         _logger.LogError(
-                            "Cloudinary upload error: {Error}",
-                            uploadResult.Error.Message
+                            "Cloudinary Update Error: {Error}",
+                            errorMessage
                         );
 
-                        return StatusCode(
-                            502,
-                            "Gagal mengupload foto baru."
-                        );
+                        return StatusCode(502, new
+                        {
+                            message = "Gagal mengupload foto baru.",
+                            detail = errorMessage,
+                            nik = request.Nik
+                        });
                     }
 
                     // Simpan URL dan Public ID foto baru
@@ -419,47 +440,59 @@ namespace WebApi.Controllers
         [AllowAnonymous]
         [HttpPost("Login")]
         public async Task<IActionResult> Login([FromBody] LoginRequest request)
-        {
-            try
-            {
-                _logger.LogInformation("Proses Login");
-
-                var login = await _karyawanService.Login(request);
-
-                if (string.IsNullOrWhiteSpace(login.Token))
                 {
-                    return Unauthorized(new
+                    try
                     {
-                        message = "Token JWT gagal dibuat."
-                    });
+                        _logger.LogInformation("Proses Login");
+
+                        var login = await _karyawanService.Login(request);
+
+                        if (string.IsNullOrWhiteSpace(login.Token))
+                        {
+                            return Unauthorized(new
+                            {
+                                message = "Token JWT gagal dibuat."
+                            });
+                        }
+
+                        Response.Cookies.Append("access_token", login.Token,
+                            new CookieOptions
+                            {
+                                HttpOnly = true,
+                                Secure = true,
+                                SameSite = SameSiteMode.None,
+                                Expires = DateTimeOffset.UtcNow.AddHours(1),
+                                Path = "/"
+                            });
+
+                        return Ok(new
+                        {
+                            login.Nik,
+                            login.Username,
+                            login.Role,
+                            login.Token
+                        });
+                    }
+                    catch (UnauthorizedAccessException ex)
+                    {
+                        _logger.LogWarning(ex, "Login ditolak: akun tidak aktif.");
+
+                        return StatusCode(403, new
+                        {
+                            message = ex.Message
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Terjadi error saat login user");
+
+                        return StatusCode(500, new
+                        {
+                            message = "Internal Server Error"
+                        });
+                    }
                 }
 
-                Response.Cookies.Append("access_token", login.Token,
-                    new CookieOptions
-                    {
-                        HttpOnly = true,
-                        Secure = true,
-                        SameSite = SameSiteMode.None,
-                        Expires = DateTimeOffset.UtcNow.AddHours(1),
-                        Path = "/"
-                    });
-
-                // Token tidak dikirimkan melalui JSON
-                return Ok(new
-                {
-                    login.Nik,
-                    login.Username,
-                    login.Role,
-                    login.Token
-                });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Terjadi error saat login user");
-
-                return StatusCode(500, "Internal Server Error");
-            }
-        }
        
         [Authorize]
         [HttpPost("logout")]

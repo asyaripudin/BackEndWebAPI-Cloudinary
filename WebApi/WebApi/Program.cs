@@ -10,13 +10,40 @@ using WebApi.Services;
 using CloudinaryDotNet;
 
 var builder = WebApplication.CreateBuilder(args);
-// Cloudinary Configuration
+
+var apiKey = builder.Configuration[
+    "CloudinarySettings:ApiKey"
+];
+
+var apiSecret = builder.Configuration[
+    "CloudinarySettings:ApiSecret"
+];
+
+Console.WriteLine(
+    $"API Key terbaca: {!string.IsNullOrWhiteSpace(apiKey)}"
+);
+
+Console.WriteLine(
+    $"API Secret terbaca: {!string.IsNullOrWhiteSpace(apiSecret)}"
+);
+
+if (string.IsNullOrWhiteSpace(apiKey))
+{
+    throw new Exception("Cloudinary API Key belum terbaca!");
+}
+
+if (string.IsNullOrWhiteSpace(apiSecret))
+{
+    throw new Exception("Cloudinary API Secret belum terbaca!");
+}
 var account = new Account(
     "evyw0wkc",
-    builder.Configuration["Cloudinary:965395877652872"],
-    builder.Configuration["Cloudinary:TaI_LdtCXLWeHFM46RG4_zI790E"]
+    apiKey,
+    apiSecret
 );
+
 var cloudinary = new Cloudinary(account);
+
 builder.Services.AddSingleton(cloudinary);
 builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -26,6 +53,10 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddControllers();
 builder.Services.AddScoped<IKaryawan, KaryawanService>();
 builder.Services.AddScoped<IUser, UserService>();
+builder.Services.AddScoped<ICustomer, CustomerService>();
+builder.Services.AddScoped<ICategory, CategoryService>();
+builder.Services.AddScoped<IOrder, OrderService>();
+builder.Services.AddScoped<IOrderDetail, OrderDetailService>();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSingleton<EncryptionService>();
 builder.Services.AddSwaggerGen(options =>
@@ -112,8 +143,14 @@ builder.Services
         {
             OnMessageReceived = context =>
             {
-                context.Token =
-                    context.Request.Cookies["access_token"];
+                var token = context.Request.Cookies["access_token"];
+                Console.WriteLine(token);
+                Console.WriteLine($"JWT Cookie ditemukan: {!string.IsNullOrEmpty(token)}");
+
+                if (!string.IsNullOrEmpty(token))
+                {
+                    context.Token = token;
+                }
 
                 return Task.CompletedTask;
             }

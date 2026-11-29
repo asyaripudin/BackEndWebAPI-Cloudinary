@@ -9,6 +9,7 @@ using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using WebApi.Models.WebApi.Models;
 using Microsoft.EntityFrameworkCore;
+using WebApi.DTO;
 
 namespace WebApi.Controllers
 {

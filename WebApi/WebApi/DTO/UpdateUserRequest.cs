@@ -1,4 +1,4 @@
-namespace WebApi.Models
+namespace WebApi.DTO
 {
     public class UpdateUserRequest
     {

@@ -1,3 +1,4 @@
+using WebApi.DTO;
 using WebApi.Models.WebApi.Models;
 namespace WebApi.Models
 {

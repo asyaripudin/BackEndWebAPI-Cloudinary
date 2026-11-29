@@ -3,6 +3,7 @@ using BCrypt.Net;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using WebApi.Controllers;
+using WebApi.DTO;
 using WebApi.Helper;
 using WebApi.Interfaces;
 using WebApi.Models;
@@ -103,24 +104,37 @@ namespace WebApi.Services
         }
         public async Task<bool> DeleteKaryawan(string nik)
         {
-            var karyawan = await _context.Karyawan
-                .Include(x => x.User)
-                .FirstOrDefaultAsync(x => x.Nik == nik);
-
-            if (karyawan == null)
+            try
             {
-                return false;
-            }
+                var karyawan = await _context.Karyawan
+               .Include(x => x.User)
+               .FirstOrDefaultAsync(x => x.Nik == nik);
 
-            if (karyawan.User != null)
+                if (karyawan == null)
+                {
+                    return false;
+                }
+
+                if (karyawan.User != null)
+                {
+                    karyawan.User.IsActive = false;
+                    _context.Users.Update(karyawan.User);
+                }
+
+                await _context.SaveChangesAsync();
+
+                return true;
+            }
+            catch (Exception ex)
             {
-                karyawan.User.IsActive = false;
-                _context.Users.Update(karyawan.User);
+                _logger.LogError(
+                    ex,
+                    "Error DeleteCustomer");
+
+                throw;
+
             }
-
-            await _context.SaveChangesAsync();
-
-            return true;
+            
         }
         public async Task<IEnumerable<Karyawan>> GetKaryawan(string? role)
         {
@@ -171,6 +185,7 @@ namespace WebApi.Services
             }
         }
 
+        
         public async Task<Karyawan> UpdateKaryawan(UpdateKaryawanRequest request)
         {
             try
@@ -196,6 +211,7 @@ namespace WebApi.Services
                 if (!string.IsNullOrWhiteSpace(request.Photo))
                 {
                     data.Photo = request.Photo;
+                    data.PhotoPublicId = request.PhotoPublicId;
                 }
 
                 // Update data user
@@ -235,6 +251,13 @@ namespace WebApi.Services
 
                 if (user == null)
                     throw new Exception("NIK tidak ditemukan.");
+
+                if (!user.IsActive)
+                {
+                    throw new UnauthorizedAccessException(
+                        "Akun Anda tidak aktif. Hubungi Administrator."
+                    );
+                }
 
                 // Verifikasi password
                 if (!BCrypt.Net.BCrypt.Verify(

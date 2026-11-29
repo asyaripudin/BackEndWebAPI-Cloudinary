@@ -1,4 +1,4 @@
-﻿namespace WebApi.Models
+﻿namespace WebApi.DTO
 {
     //Dto untuk update data karyawan
     public class UpdateKaryawanRequest
@@ -14,6 +14,7 @@
         public string? NoTelp { get; set; }
         public string? Photo { get; set; }
         public string? PhotoPublicId { get; set; }
+        public IFormFile? PhotoFile { get; set; }
         public bool IsActive { get; set; }
         public string? Password { get; set; }
     }

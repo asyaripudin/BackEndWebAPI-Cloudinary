@@ -1,4 +1,4 @@
-﻿namespace WebApi.Models
+﻿namespace WebApi.DTO
 {
     //LoginDto untuk login user
     public class LoginRequest

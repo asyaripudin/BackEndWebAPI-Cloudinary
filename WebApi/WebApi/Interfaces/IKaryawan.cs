@@ -1,4 +1,5 @@
-﻿using WebApi.Models;
+﻿using WebApi.DTO;
+using WebApi.Models;
 
 namespace WebApi.Interfaces
 {
