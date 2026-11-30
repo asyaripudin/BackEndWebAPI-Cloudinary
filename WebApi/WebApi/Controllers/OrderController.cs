@@ -27,6 +27,39 @@ namespace WebApi.Controllers
         }
 
         [Authorize]
+        [HttpGet("InvoiceNumber")]
+        public async Task<IActionResult> GetInvoiceNumber()
+        {
+            try
+            {
+                _logger.LogInformation(
+               "GetInvoiceNumber endpoint dipanggil");
+
+                var invoiceNumber = await _order.InvoiceNumber();
+                if (invoiceNumber == null)
+                {
+                    _logger.LogWarning(
+                        "Data InvoiceNumber kosong");
+                    return NotFound(
+                        "Data InvoiceNumber tidak ditemukan");
+                }
+                _logger.LogInformation(
+                    "Berhasil mengambil data InvoiceNumber");
+                return Ok(invoiceNumber);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+               ex,
+               "Terjadi error saat mengambil InvoiceNumber");
+                return StatusCode(
+                    500,
+                    "Internal Server Error");
+
+            }
+        }
+
+        [Authorize]
         [HttpGet("GetOrder")]
         public async Task<IActionResult> GetOrder()
         {

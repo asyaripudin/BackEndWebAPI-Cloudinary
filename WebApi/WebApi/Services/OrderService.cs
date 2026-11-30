@@ -24,6 +24,9 @@ namespace WebApi.Services
                 if (order == null)
                     throw new ArgumentNullException(nameof(order));
 
+                string invoiceNumber = await InvoiceNumber();
+                order.InvoiceNumber = invoiceNumber;
+
                 if (string.IsNullOrWhiteSpace(order.InvoiceNumber))
                     throw new Exception("Invoice Number wajib diisi.");
 
@@ -38,6 +41,7 @@ namespace WebApi.Services
                 _logger.LogInformation(
                     "Order berhasil disimpan. OrderId: {OrderId}",
                     order.OrderId);
+          
 
                 // Mapping Entity ke DTO
                 var response = new OrderResponse
@@ -228,5 +232,48 @@ namespace WebApi.Services
                 throw;
             }
         }
+        public async Task<string> InvoiceNumber()
+        {
+          
+            try
+            {
+                var invoiceNumber = _context.Orders
+               .OrderByDescending(x => x.InvoiceNumber)
+               .Select(x => x.InvoiceNumber)
+               .FirstOrDefault();
+
+                string tahun = DateTime.Now.Year.ToString();
+                string bulan = DateTime.Now.Month.ToString();
+                string tanggal =DateTime.Now.Day.ToString();
+                if (tanggal.Length < 2)
+                {
+                    tanggal = "0" + tanggal;
+                }
+                string invoiceNumberBaru="";
+
+                // Jika belum ada data
+                if (string.IsNullOrEmpty(invoiceNumber))
+                {
+                    invoiceNumberBaru = tahun + bulan + tanggal + "000001";
+                }
+                else
+                {
+                    // Ambil 6 digit terakhir
+                    int nomorUrut = int.Parse(invoiceNumber.Substring(8, 6));
+
+                    // Tambah 1
+                    nomorUrut++;
+
+                    // Format otomatis jadi 6 digit
+                    invoiceNumberBaru = tahun + bulan + tanggal + nomorUrut.ToString("D6");
+                }
+                return invoiceNumberBaru;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error occurred while fetching InvoiceNumber: {ex.Message}");
+                throw;
+            }
+        }    
     }
 }
