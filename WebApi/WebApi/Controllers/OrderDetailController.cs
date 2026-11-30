@@ -89,7 +89,7 @@ namespace WebApi.Controllers
 
         [Authorize]
         [HttpGet("OrderDetailId")]
-        public async Task<IActionResult> GetOrderId()
+        public async Task<IActionResult> GetOrderDetailId()
         {
             try
             {

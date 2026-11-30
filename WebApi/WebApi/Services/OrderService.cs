@@ -11,9 +11,7 @@ namespace WebApi.Services
     {
         private readonly AppDbContext _context;
         private readonly ILogger<OrderService> _logger;
-        private readonly EncryptionService _encryption;
-        private readonly JwtTokenGenerator _jwtTokenGenerator;
-
+       
         public OrderService(AppDbContext context, ILogger<OrderService> logger) { 
             _context = context;
             _logger = logger;
@@ -141,7 +139,7 @@ namespace WebApi.Services
                .Select(x => x.OrderId)
                .FirstOrDefault();
 
-                int orderIdBaru;
+                int orderIdBaru=0;
 
                 // Jika belum ada data
                 if (orderId == 0)
@@ -151,8 +149,7 @@ namespace WebApi.Services
                 else
                 {
                     // Tambah 1
-                    //categoryid++;
-                    orderIdBaru = orderId++;
+                    orderIdBaru = orderId+1;
                 }
                 return orderIdBaru;
             }

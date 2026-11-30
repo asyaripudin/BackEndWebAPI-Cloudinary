@@ -69,7 +69,7 @@ namespace WebApi.Controllers
             {
                 _logger.LogError(
                     ex,
-                    "Terjadi error saat mengambil data customer berdasasarkan OrderId");
+                    "Terjadi error saat mengambil data customer berdasarkan OrderId");
 
                 return StatusCode(
                     500,

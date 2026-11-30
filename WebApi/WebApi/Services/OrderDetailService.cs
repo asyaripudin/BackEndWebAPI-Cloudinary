@@ -118,7 +118,7 @@ namespace WebApi.Services
                .Select(x => x.OrderDetailId)
                .FirstOrDefault();
 
-                int orderDetailIdBaru;
+                int orderDetailIdBaru=0;
 
                 // Jika belum ada data
                 if (orderDetailId == 0)
@@ -127,9 +127,8 @@ namespace WebApi.Services
                 }
                 else
                 {
-                    // Tambah 1
-                    //categoryid++;
-                    orderDetailIdBaru = orderDetailId++;
+                    // Tambah 1                    
+                    orderDetailIdBaru = orderDetailId+1;
                 }
                 return orderDetailIdBaru;
             }

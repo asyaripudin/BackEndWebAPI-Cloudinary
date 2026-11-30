@@ -12,16 +12,11 @@ namespace WebApi.Services
     {
         private readonly AppDbContext _context;
         private readonly ILogger<CategoryService> _logger;
-        private readonly EncryptionService _encryption;
-        private readonly JwtTokenGenerator _jwtTokenGenerator;
-
         public CategoryService(AppDbContext context, ILogger<CategoryService> logger,
             EncryptionService encryption, JwtTokenGenerator jwtTokenGenerator)
         {
             _context = context;
             _logger = logger;
-            _encryption = encryption;
-            _jwtTokenGenerator = jwtTokenGenerator;
         }
         public async Task<Category> CreateCategory(Category category)
         {
